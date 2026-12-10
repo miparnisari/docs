@@ -1,0 +1,27 @@
+# Read the Docs configuration file
+# See https://docs.readthedocs.com/platform/stable/config-file/v2.html
+version: 2
+
+build:
+  os: ubuntu-24.04
+  tools:
+    nodejs: "24"
+    # Hugo modules need the Go toolchain on PATH.
+    golang: "latest"
+  # Hugo is not a built-in Read the Docs generator, so build.commands is used.
+  # Keep HUGO_VERSION in sync with the Dockerfile.
+  # Output must be written to $READTHEDOCS_OUTPUT/html.
+  commands:
+    - >-
+      HUGO_VERSION=0.169.0;
+      mkdir -p "$HOME/hugo" &&
+      curl -fsSL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-$(dpkg --print-architecture).tar.gz"
+      | tar -xz -C "$HOME/hugo"
+    - NODE_ENV=production npm ci
+    - >-
+      HUGO_CACHEDIR="$HOME/hugo_cache"
+      "$HOME/hugo/hugo" --gc --minify
+      -b "$READTHEDOCS_CANONICAL_URL"
+      -e preview
+      -d "$READTHEDOCS_OUTPUT/html"
+    - node hack/flatten-and-resolve.js "$READTHEDOCS_OUTPUT/html"
